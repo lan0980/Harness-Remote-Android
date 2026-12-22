@@ -1,0 +1,54 @@
+Harness Remote Fullscreen 0.3.0 — 2026-12-22
+Server helper byte-for-byte equal to 0.2 source package. Simulated SSH enrollment/proxy tests repeated. Fullscreen UI and SAF contract tests are source-level; no Android emulator/device screenshots, actual tablet acceptance pending. No access to production server.
+PASS manifest, web origin and key storage source contracts (not runtime tests)
+PASS fullscreen, back menu, bounded SAF import and inset source contracts (not real Android UI test)
+PASS 7 pairing TXT import checks
+PASS 13 checks
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.665s
+
+OK
+PASS 10 pair code validation checks
+PASS actual SSH key enrollment
+PASS SSH enrollment replay rejected
+PASS restricted SSH exec > actual fixed loopback HTTP proxy and token
+PASS arbitrary command denied
+PASS generic forwarding denied
+PASS revoked device login rejected
+ 'classes.dex'...
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): false
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=Harness Remote Fullscreen Test
+Signer #1 certificate SHA-256 digest: b85343431515fee9f518ac685a1cc5602e5292500b176771f89d9d9d115911d9
+Signer #1 certificate SHA-1 digest: 4eed2e7c9b6ac4dc4ba51fc3a0192152ab1324b9
+Signer #1 certificate MD5 digest: f113136be8a32f0f528c78274b81bd01
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 3072
+Signer #1 public key SHA-256 digest: db25c0af5d99f690d4013b00b32f8dd62f0c4d1fcb5e38b10fb03de7b3013dee
+Signer #1 public key SHA-1 digest: 5858b73d14e7e3ac3c924a3068b5c346404c727b
+Signer #1 public key MD5 digest: 108486899e449d9c47eb190076a66c93
+package: name='com.harnessremote.fullscreen' versionCode='3' versionName='0.3.0' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+sdkVersion:'29'
+targetSdkVersion:'35'
+uses-permission: name='android.permission.INTERNET'
+application-label:'Harness Remote 全屏版'
+application-icon-160:'res/drawable/ic_launcher.xml'
+application: label='Harness Remote 全屏版' icon='res/drawable/ic_launcher.xml'
+launchable-activity: name='com.harnessremote.client.MainActivity'  label='' icon=''
+feature-group: label=''
+  uses-feature: name='android.hardware.faketouch'
+  uses-implied-feature: name='android.hardware.faketouch' reason='default feature for all apps'
+main
+supports-screens: 'small' 'normal' 'large' 'xlarge'
+supports-any-density: 'true'
+locales: '--_--'
+densities: '160'
+0ae98dfd423c18426a9013f0bc1e269eabd3a5ba126f77b2656ce64606ad9f05  dist/HarnessRemote-Fullscreen-0.3.0.apk
+2026-12-22 owner confirmed private signing backup. The encrypted signing store and its separate passphrase were both uploaded to private files, materialized and byte-compared with the originals. Certificate fingerprint matches installed-package candidate APK. No private signing material is included in the APK or source ZIP. Upgrade compatibility is verified at signature/identity level, not real-device installation.

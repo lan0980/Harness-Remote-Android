@@ -1,0 +1,8 @@
+build/
+tooling/
+.signing/
+dist/
+build.log
+*.p12
+*.jks
+*.keystore
