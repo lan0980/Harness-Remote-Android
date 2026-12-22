@@ -6,27 +6,29 @@ public final class MainActivity extends Activity{
  private static final int BG=0xfff3f6fa,INK=0xff17345a,SUB=0xff63758d,BLUE=0xff2563eb,WHITE=0xffffffff;
  private final Handler main=new Handler(Looper.getMainLooper());
  private final ExecutorService worker=Executors.newSingleThreadExecutor();
+ private final ExecutorService updateWorker=Executors.newSingleThreadExecutor();private SharedPreferences updatePrefs;private boolean checkingUpdate,manualUpdateRequested,updateDialogOpen;private UpdatePolicy.Info pendingUpdate;
  private SharedPreferences prefs;private FrameLayout body;private LinearLayout root,bar;private TextView status;
  private Button action,reauth,fullButton;private EditText code;private WebView web;
  private volatile PairSsh tunnel;private volatile int activePort;private volatile int generation;
  private boolean foreground,settings=true,connecting,auto,chooserActive,fullscreen,menuOpen;
  private int retry;private String pendingImport;private ValueCallback<Uri[]> chooser;
+ private final Runnable updateTick=new Runnable(){public void run(){if(!foreground)return;checkUpdate(false);main.postDelayed(this,UpdatePolicy.CHECK_INTERVAL);}};
  private final Runnable retryTask=()->{if(foreground&&auto&&!settings&&!connecting&&tunnel==null)connectSaved();};
  private final Runnable monitor=new Runnable(){public void run(){if(foreground&&auto&&!settings){if(tunnel!=null&&!tunnel.connected()){stop();waiting();status.setText("网络中断 · 正在重连");retry();}else if(tunnel==null&&!connecting)retry();}main.postDelayed(this,2000);}};
- @Override public void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("paired_profile",MODE_PRIVATE);WebView.setWebContentsDebuggingEnabled(false);
+ @Override public void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("paired_profile",MODE_PRIVATE);updatePrefs=getSharedPreferences("release_check",MODE_PRIVATE);WebView.setWebContentsDebuggingEnabled(false);
   root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(BG);
   if(Build.VERSION.SDK_INT>=30){getWindow().setDecorFitsSystemWindows(false);root.setOnApplyWindowInsetsListener((v,i)->{android.graphics.Insets x=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());android.graphics.Insets ime=i.getInsets(WindowInsets.Type.ime());v.setPadding(x.left,x.top,x.right,Math.max(x.bottom,ime.bottom));return i;});}
   bar=new LinearLayout(this);bar.setOrientation(LinearLayout.VERTICAL);bar.setPadding(dp(16),dp(8),dp(16),dp(9));bar.setBackgroundColor(WHITE);
-  LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.addView(text("Harness Remote",19,INK,true),new LinearLayout.LayoutParams(0,dp(42),1));
+  LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.addView(text("远舵",19,INK,true),new LinearLayout.LayoutParams(0,dp(42),1));
   reauth=button("认证",false);reauth.setVisibility(View.GONE);reauth.setOnClickListener(v->reauth());row.addView(reauth);
   fullButton=button("全屏",false);fullButton.setVisibility(View.GONE);fullButton.setOnClickListener(v->setFullscreen(true));row.addView(fullButton);
   action=button("连接管理",false);action.setOnClickListener(v->showPair(true));row.addView(action);bar.addView(row);
   status=text("未连接",12,SUB,false);bar.addView(status);root.addView(bar);body=new FrameLayout(this);root.addView(body,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);
   auto=prefs.getBoolean("auto",false);if(auto&&prefs.contains("id")){settings=false;waiting();}else showPair(false);main.postDelayed(monitor,2000);
  }
- @Override protected void onStart(){super.onStart();foreground=true;if(pendingImport!=null&&settings){String value=pendingImport;pendingImport=null;startPair(value);}else if(auto&&!settings&&!connecting&&tunnel==null)connectSaved();}
- @Override protected void onStop(){super.onStop();foreground=false;main.removeCallbacks(retryTask);if(!chooserActive){stop();if(!settings){waiting();status.setText("已暂停 · 返回自动连接");}}}
- @Override protected void onDestroy(){main.removeCallbacks(monitor);main.removeCallbacks(retryTask);stop();worker.shutdownNow();super.onDestroy();}
+ @Override protected void onStart(){super.onStart();foreground=true;main.removeCallbacks(updateTick);main.post(updateTick);if(pendingUpdate!=null){UpdatePolicy.Info info=pendingUpdate;pendingUpdate=null;presentUpdate(info,false);}if(pendingImport!=null&&settings){String value=pendingImport;pendingImport=null;startPair(value);}else if(auto&&!settings&&!connecting&&tunnel==null)connectSaved();}
+ @Override protected void onStop(){super.onStop();foreground=false;main.removeCallbacks(updateTick);main.removeCallbacks(retryTask);if(!chooserActive){stop();if(!settings){waiting();status.setText("已暂停 · 返回自动连接");}}}
+ @Override protected void onDestroy(){main.removeCallbacks(monitor);main.removeCallbacks(retryTask);main.removeCallbacks(updateTick);stop();worker.shutdownNow();updateWorker.shutdownNow();super.onDestroy();}
  @Override public void onConfigurationChanged(Configuration c){super.onConfigurationChanged(c);if(fullscreen&&!menuOpen)applySystemBars(true);}
  private void applySystemBars(boolean hide){
   if(Build.VERSION.SDK_INT>=30){WindowInsetsController controller=getWindow().getInsetsController();if(controller!=null){controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);if(hide)controller.hide(WindowInsets.Type.systemBars());else controller.show(WindowInsets.Type.systemBars());}}
@@ -48,6 +50,7 @@ public final class MainActivity extends Activity{
   code=new EditText(this);code.setTextSize(14);code.setTextColor(INK);code.setSingleLine(true);code.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);code.setHint("HR1.…");code.setPadding(dp(12),0,dp(12),0);code.setBackground(bg(0xfff7f9fc,0xffdce5ef,10));box.addView(code,new LinearLayout.LayoutParams(-1,dp(52)));
   Button pair=button("配对并登录",true);pair.setOnClickListener(v->pair());box.addView(pair,new LinearLayout.LayoutParams(-1,dp(48)));
   Button importFile=button("选择 TXT 文件并配对",false);importFile.setOnClickListener(v->choosePairFile());box.addView(importFile,new LinearLayout.LayoutParams(-1,dp(46)));
+  Button update=button("检查更新",false);update.setOnClickListener(v->checkUpdate(true));box.addView(update,new LinearLayout.LayoutParams(-1,dp(46)));
   if(prefs.contains("id")){Button resume=button("连接已配对设备",false);resume.setOnClickListener(v->{settings=false;auto=true;prefs.edit().putBoolean("auto",true).apply();waiting();connectSaved();});box.addView(resume,new LinearLayout.LayoutParams(-1,dp(46)));}
   line(box,"● 一次性码 5 分钟有效\n● 每台设备独立密钥，可在服务器撤销\n● 校验 SSH 主机指纹；无公开 Harness 入口",SUB);
   line(box,"仅使用现有 SSH 服务。配对码是临时凭据，请勿转发或截图。",SUB);
@@ -99,6 +102,28 @@ public final class MainActivity extends Activity{
  private void destroyWeb(){WebView w=web;web=null;if(w!=null){body.removeView(w);w.stopLoading();w.destroy();}}
  private void stop(){generation++;connecting=false;main.removeCallbacks(retryTask);destroyWeb();PairSsh t=tunnel;tunnel=null;activePort=0;if(t!=null)t.close();}
  @Override public void onBackPressed(){if(web!=null&&tunnel!=null){showConnectionMenu();}else if(!settings)showPair(true);else super.onBackPressed();}
- private void showConnectionMenu(){if(menuOpen)return;menuOpen=true;AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Harness · 连接菜单").setItems(new String[]{"继续全屏","显示顶部工具栏","重新认证","连接管理","退出应用"},(d,which)->{switch(which){case 0:setFullscreen(true);break;case 1:setFullscreen(false);break;case 2:reauth();break;case 3:showPair(true);break;case 4:finish();break;default:break;}}).setNegativeButton("取消",null).create();dialog.setOnDismissListener(d->{menuOpen=false;if(fullscreen)applySystemBars(true);});dialog.show();}
+ private long installedVersion(){try{return getPackageManager().getPackageInfo(getPackageName(),0).getLongVersionCode();}catch(Exception e){return Long.MAX_VALUE;}}
+ private void checkUpdate(boolean manual){
+  if(!foreground||isFinishing())return;
+  if(checkingUpdate){if(manual){manualUpdateRequested=true;Toast.makeText(this,"正在检查更新",Toast.LENGTH_SHORT).show();}return;}
+  long now=System.currentTimeMillis();if(!UpdatePolicy.shouldCheck(now,updatePrefs.getLong("last_check",0),manual))return;
+  checkingUpdate=true;manualUpdateRequested=manual;updatePrefs.edit().putLong("last_check",now).apply();
+  if(manual)Toast.makeText(this,"正在检查更新",Toast.LENGTH_SHORT).show();
+  updateWorker.execute(()->{UpdatePolicy.Info info=null;try{info=UpdateClient.check();}catch(Exception ignored){} UpdatePolicy.Info result=info;main.post(()->{
+   checkingUpdate=false;boolean requested=manualUpdateRequested;manualUpdateRequested=false;
+   if(isFinishing()||isDestroyed())return;
+   if(result==null){if(requested&&foreground)Toast.makeText(this,"暂时无法连接 GitHub，请稍后重试",Toast.LENGTH_LONG).show();return;}
+   if(result.newerThan(installedVersion())){if(foreground)presentUpdate(result,requested);else pendingUpdate=result;}
+   else if(requested&&foreground)Toast.makeText(this,"当前已是最新版本",Toast.LENGTH_SHORT).show();
+  });});
+ }
+ private void presentUpdate(UpdatePolicy.Info info,boolean manual){
+  if(updateDialogOpen||!foreground||!info.newerThan(installedVersion()))return;
+  long now=System.currentTimeMillis();if(!UpdatePolicy.shouldPrompt(info.code,updatePrefs.getInt("last_prompt_code",0),now,updatePrefs.getLong("last_prompt_time",0),manual))return;
+  updatePrefs.edit().putInt("last_prompt_code",info.code).putLong("last_prompt_time",now).apply();updateDialogOpen=true;
+  AlertDialog d=new AlertDialog.Builder(this).setTitle("发现新版 "+info.name).setMessage("版本记录符合固定包名及签名指纹。前往 GitHub 查看说明并下载 APK，由安卓系统核验签名、确认覆盖安装。无需重新配对。").setNegativeButton("稍后",null).setPositiveButton("前往下载",(a,b)->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(info.releaseUrl())));}catch(Exception e){Toast.makeText(this,"无法打开 GitHub 发布页",Toast.LENGTH_SHORT).show();}}).create();
+  d.setOnDismissListener(x->updateDialogOpen=false);d.show();
+ }
+ private void showConnectionMenu(){if(menuOpen)return;menuOpen=true;AlertDialog dialog=new AlertDialog.Builder(this).setTitle("远舵 · 连接菜单").setItems(new String[]{"继续全屏","显示顶部工具栏","重新认证","连接管理","检查更新","退出应用"},(d,which)->{switch(which){case 0:setFullscreen(true);break;case 1:setFullscreen(false);break;case 2:reauth();break;case 3:showPair(true);break;case 4:checkUpdate(true);break;case 5:finish();break;default:break;}}).setNegativeButton("取消",null).create();dialog.setOnDismissListener(d->{menuOpen=false;if(fullscreen)applySystemBars(true);});dialog.show();}
 
 }

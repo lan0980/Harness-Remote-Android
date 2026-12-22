@@ -8,6 +8,9 @@ JSCH=tooling/jsch.jar
 mkdir -p build/{core,classes,dex,gen} dist
 python tests/ui_contract.py
 python tests/fullscreen_contract.py
+python tests/brand_contract.py
+java -jar "$ECJ" -nowarn -8 -d build/core tests/UpdatePolicyTest.java src/main/java/com/harnessremote/client/UpdatePolicy.java
+java -cp build/core com.harnessremote.client.UpdatePolicyTest
 java -jar "$ECJ" -nowarn -8 -d build/core tests/FullscreenFileTest.java src/main/java/com/harnessremote/client/PairFile.java
 java -cp build/core com.harnessremote.client.FullscreenFileTest
 java -jar "$ECJ" -nowarn -8 -d build/core tests/CoreTest.java src/main/java/com/harnessremote/client/ConnectionConfig.java
@@ -38,7 +41,7 @@ cp build/base.apk build/unsigned.apk
 # Signing uses an independently stored project key, never included in source delivery.
 : "${SIGN_KEYSTORE:?Set SIGN_KEYSTORE to a protected keystore}"
 : "${SIGN_PASS_FILE:?Set SIGN_PASS_FILE to a private file containing the keystore password}"
-"$BT/apksigner" sign --ks "$SIGN_KEYSTORE" --ks-key-alias harnessremote --ks-pass "file:$SIGN_PASS_FILE" --out dist/HarnessRemote-Fullscreen-0.3.0.apk build/aligned.apk
-"$BT/apksigner" verify --verbose --print-certs dist/HarnessRemote-Fullscreen-0.3.0.apk
-"$BT/aapt" dump badging dist/HarnessRemote-Fullscreen-0.3.0.apk
-sha256sum dist/HarnessRemote-Fullscreen-0.3.0.apk
+"$BT/apksigner" sign --ks "$SIGN_KEYSTORE" --ks-key-alias harnessremote --ks-pass "file:$SIGN_PASS_FILE" --out dist/HarnessRemote-0.4.0.apk build/aligned.apk
+"$BT/apksigner" verify --verbose --print-certs dist/HarnessRemote-0.4.0.apk
+"$BT/aapt" dump badging dist/HarnessRemote-0.4.0.apk
+sha256sum dist/HarnessRemote-0.4.0.apk

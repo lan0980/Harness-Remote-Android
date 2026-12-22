@@ -1,0 +1,3 @@
+466008425b1cde5f552797dbfb7f681d28977ca5ef72d5cfed25e8664e9b22c3  HarnessRemote-0.4.0.apk
+b644ee3e5b42daa9db3d8984928f6ac5eccb15247846e3d4d90bde22521e3fa5  HarnessRemote-Pair-Server-0.2.0.zip
+af66a50c550fac4a49b830f164258cf16548292a01f4ade4ab7b10fd218d50aa  HarnessRemote-Android-Source-0.4.0.zip
