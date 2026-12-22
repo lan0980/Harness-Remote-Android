@@ -6,6 +6,7 @@ public final class MainActivity extends Activity{
  private static final int BG=0xfff3f6fa,INK=0xff17345a,SUB=0xff63758d,BLUE=0xff2563eb,WHITE=0xffffffff;
  private final Handler main=new Handler(Looper.getMainLooper());
  private final ExecutorService worker=Executors.newSingleThreadExecutor();
+ private final ExecutorService probeWorker=Executors.newSingleThreadExecutor();private boolean probeInFlight;private long nextProbe;
  private final ExecutorService updateWorker=Executors.newSingleThreadExecutor();private SharedPreferences updatePrefs;private boolean checkingUpdate,manualUpdateRequested,updateDialogOpen;private UpdatePolicy.Info pendingUpdate;
  private SharedPreferences prefs;private FrameLayout body;private LinearLayout root,bar;private TextView status;
  private Button action,reauth,fullButton;private EditText code;private WebView web;
@@ -14,7 +15,7 @@ public final class MainActivity extends Activity{
  private int retry;private String pendingImport;private ValueCallback<Uri[]> chooser;
  private final Runnable updateTick=new Runnable(){public void run(){if(!foreground)return;checkUpdate(false);main.postDelayed(this,UpdatePolicy.CHECK_INTERVAL);}};
  private final Runnable retryTask=()->{if(foreground&&auto&&!settings&&!connecting&&tunnel==null)connectSaved();};
- private final Runnable monitor=new Runnable(){public void run(){if(foreground&&auto&&!settings){if(tunnel!=null&&!tunnel.connected()){stop();waiting();status.setText("网络中断 · 正在重连");retry();}else if(tunnel==null&&!connecting)retry();}main.postDelayed(this,2000);}};
+ private final Runnable monitor=new Runnable(){public void run(){if(foreground&&auto&&!settings){if(tunnel!=null&&!tunnel.connected()){stop();waiting();status.setText("网络中断 · 正在重连");retry();}else if(tunnel==null&&!connecting)retry();else if(tunnel!=null&&web!=null)probe();}main.postDelayed(this,2000);}};
  @Override public void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("paired_profile",MODE_PRIVATE);updatePrefs=getSharedPreferences("release_check",MODE_PRIVATE);WebView.setWebContentsDebuggingEnabled(false);
   root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(BG);
   if(Build.VERSION.SDK_INT>=30){getWindow().setDecorFitsSystemWindows(false);root.setOnApplyWindowInsetsListener((v,i)->{android.graphics.Insets x=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());android.graphics.Insets ime=i.getInsets(WindowInsets.Type.ime());v.setPadding(x.left,x.top,x.right,Math.max(x.bottom,ime.bottom));return i;});}
@@ -28,7 +29,7 @@ public final class MainActivity extends Activity{
  }
  @Override protected void onStart(){super.onStart();foreground=true;main.removeCallbacks(updateTick);main.post(updateTick);if(pendingUpdate!=null){UpdatePolicy.Info info=pendingUpdate;pendingUpdate=null;presentUpdate(info,false);}if(pendingImport!=null&&settings){String value=pendingImport;pendingImport=null;startPair(value);}else if(auto&&!settings&&!connecting&&tunnel==null)connectSaved();}
  @Override protected void onStop(){super.onStop();foreground=false;main.removeCallbacks(updateTick);main.removeCallbacks(retryTask);if(!chooserActive){stop();if(!settings){waiting();status.setText("已暂停 · 返回自动连接");}}}
- @Override protected void onDestroy(){main.removeCallbacks(monitor);main.removeCallbacks(retryTask);main.removeCallbacks(updateTick);stop();worker.shutdownNow();updateWorker.shutdownNow();super.onDestroy();}
+ @Override protected void onDestroy(){main.removeCallbacks(monitor);main.removeCallbacks(retryTask);main.removeCallbacks(updateTick);stop();worker.shutdownNow();probeWorker.shutdownNow();updateWorker.shutdownNow();super.onDestroy();}
  @Override public void onConfigurationChanged(Configuration c){super.onConfigurationChanged(c);if(fullscreen&&!menuOpen)applySystemBars(true);}
  private void applySystemBars(boolean hide){
   if(Build.VERSION.SDK_INT>=30){WindowInsetsController controller=getWindow().getInsetsController();if(controller!=null){controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);if(hide)controller.hide(WindowInsets.Type.systemBars());else controller.show(WindowInsets.Type.systemBars());}}
@@ -75,19 +76,19 @@ public final class MainActivity extends Activity{
  private ConnectionConfig cfg(){return new ConnectionConfig(prefs.getString("host",""),prefs.getString("user",""),prefs.getString("sshPort","22"),prefs.getString("remotePort","3080"),prefs.getString("pin",""));}
  private void connectSaved(){if(!foreground||!auto||settings||connecting||tunnel!=null)return;connecting=true;int g=++generation;status.setText("自动验证并连接…");main.removeCallbacks(retryTask);
   worker.execute(()->{PairSsh t=null;byte[] key=null;String msg="网络不可达，稍后重试";try{key=new KeyVault(this,prefs.getString("id","")).readPrivate();t=PairSsh.connect(cfg(),prefs.getString("type","ECDSA"),key);}catch(Exception e){String m=e.getMessage()==null?"":e.getMessage();if(m.contains("HostKey")||m.contains("Auth fail")||m.contains("restricted command rejected"))msg="身份验证失败或已撤销，请重新配对";}finally{if(key!=null)Arrays.fill(key,(byte)0);}
-   PairSsh result=t;String error=msg;main.post(()->{if(g!=generation||!foreground||settings||!auto){if(result!=null)result.close();return;}connecting=false;if(result==null){waiting();status.setText(error);if(error.contains("身份")){auto=false;prefs.edit().putBoolean("auto",false).apply();}else retry();}else{tunnel=result;activePort=result.localPort();retry=0;openWeb();}});
+   PairSsh result=t;String error=msg;main.post(()->{if(g!=generation||!foreground||settings||!auto){if(result!=null)result.close();return;}connecting=false;if(result==null){waiting();status.setText(error);if(error.contains("身份")){auto=false;prefs.edit().putBoolean("auto",false).apply();}else retry();}else{tunnel=result;activePort=result.localPort();openWeb();}});
   });
  }
  private void retry(){if(!foreground||!auto||settings||connecting||main.hasCallbacks(retryTask))return;main.postDelayed(retryTask,ConnectionConfig.delayMs(retry++));}
  private boolean allowed(String url){return tunnel!=null&&tunnel.connected()&&ConnectionConfig.allowedUrl(url,activePort);}
- private void openWeb(){if(web!=null)destroyWeb();body.removeAllViews();getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);action.setEnabled(true);reauth.setVisibility(View.VISIBLE);fullButton.setVisibility(View.VISIBLE);web=new WebView(this);
+ private void openWeb(){nextProbe=SystemClock.elapsedRealtime()+RecoveryProbe.INTERVAL_MS;if(web!=null)destroyWeb();body.removeAllViews();getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);action.setEnabled(true);reauth.setVisibility(View.VISIBLE);fullButton.setVisibility(View.VISIBLE);web=new WebView(this);
   WebSettings ws=web.getSettings();ws.setJavaScriptEnabled(true);ws.setDomStorageEnabled(true);ws.setAllowFileAccess(false);ws.setAllowContentAccess(false);ws.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);ws.setSafeBrowsingEnabled(true);ws.setUseWideViewPort(true);ws.setLoadWithOverviewMode(false);
   web.removeJavascriptInterface("searchBoxJavaBridge_");web.removeJavascriptInterface("accessibility");web.removeJavascriptInterface("accessibilityTraversal");CookieManager.getInstance().setAcceptCookie(true);CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
   web.setWebViewClient(new WebViewClient(){
    @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return !allowed(r.getUrl().toString());}
    @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){String u=r.getUrl().toString();if(u.startsWith("data:")||u.startsWith("blob:")||allowed(u))return null;return new WebResourceResponse("text/plain","UTF-8",403,"Blocked",java.util.Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));}
-   @Override public void onReceivedError(WebView v,WebResourceRequest r,WebResourceError e){if(r.isForMainFrame()){setFullscreen(false);status.setText("SSH 已连接 · Harness 网页不可达");}}
-   @Override public void onReceivedHttpError(WebView v,WebResourceRequest r,WebResourceResponse e){if(r.isForMainFrame()&&e.getStatusCode()>=400){setFullscreen(false);status.setText("Harness 网页认证/读取失败 · 可重新认证");}}
+   @Override public void onReceivedError(WebView v,WebResourceRequest r,WebResourceError e){if(r.isForMainFrame()&&v==web){setFullscreen(false);status.setText("SSH 已连接 · Harness 网页不可达");recover(v,"服务暂不可达 · 自动重连");}}
+   @Override public void onReceivedHttpError(WebView v,WebResourceRequest r,WebResourceResponse e){if(r.isForMainFrame()&&v==web&&e.getStatusCode()>=400){setFullscreen(false);status.setText("Harness 网页认证/读取失败 · 可重新认证");if(RecoveryProbe.shouldRetry(e.getStatusCode()))recover(v,"服务重启或认证更新 · 自动重连");}}
    @Override public void onPageFinished(WebView v,String u){if(allowed(u)&&!u.contains("?token=")){v.clearHistory();CookieManager.getInstance().flush();}}
   });
   web.setWebChromeClient(new WebChromeClient(){
@@ -96,7 +97,12 @@ public final class MainActivity extends Activity{
   });
   body.addView(web,new FrameLayout.LayoutParams(-1,-1));status.setText("● 已配对 · SSH 安全连接");setFullscreen(true);web.loadUrl(ConnectionConfig.localUrl(activePort,tunnel.token));if(!prefs.getBoolean("fullscreen_hint",false)){prefs.edit().putBoolean("fullscreen_hint",true).apply();Toast.makeText(this,"全屏模式：返回键打开连接菜单",Toast.LENGTH_LONG).show();}
  }
- private void reauth(){if(tunnel==null)return;stop();waiting();connectSaved();}
+ private void recover(WebView expected,String message){main.post(()->{if(!foreground||!auto||settings||expected!=web||chooserActive)return;stop();waiting();status.setText(message);retry();});}
+ private void probe(){long now=SystemClock.elapsedRealtime();if(probeInFlight||now<nextProbe||chooserActive||connecting||web==null||tunnel==null)return;
+  nextProbe=now+RecoveryProbe.INTERVAL_MS;final int g=generation,port=activePort;final WebView expected=web;final String cookie=CookieManager.getInstance().getCookie(ConnectionConfig.localUrl(port,null));probeInFlight=true;
+  probeWorker.execute(()->{int result=RecoveryProbe.check(port,cookie);main.post(()->{probeInFlight=false;if(g!=generation||!foreground||!auto||settings||expected!=web)return;if(RecoveryProbe.healthy(result)){retry=0;}else if(RecoveryProbe.shouldRetry(result)){recover(expected,"服务重启或认证更新 · 自动重连");}else if(result>=400){setFullscreen(false);status.setText("Harness 拒绝请求 · 请检查服务配置");}});});
+ }
+ private void reauth(){if(tunnel==null)return;retry=0;stop();waiting();connectSaved();}
  @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request==42){chooserActive=false;if(chooser!=null){chooser.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result,data));chooser=null;}}
   else if(request==43){chooserActive=false;if(result!=RESULT_OK||data==null||data.getData()==null)return;Uri uri=data.getData();int g=generation;worker.execute(()->{try(InputStream stream=getContentResolver().openInputStream(uri)){String value=PairFile.read(stream);main.post(()->{if(g==generation&&settings){if(foreground)startPair(value);else pendingImport=value;}});}catch(Exception e){main.post(()->Toast.makeText(this,"无法导入配对码 TXT，请重新选择",Toast.LENGTH_LONG).show());}});}}
  private void destroyWeb(){WebView w=web;web=null;if(w!=null){body.removeView(w);w.stopLoading();w.destroy();}}

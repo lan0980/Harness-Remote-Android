@@ -1,12 +1,13 @@
 {
-  "versionName": "0.4.0",
-  "versionCode": 4,
-  "tag": "v0.4.0",
+  "versionName": "0.5.0",
+  "versionCode": 5,
+  "tag": "v0.5.0",
   "packageName": "com.harnessremote.fullscreen",
-  "apk": "https://github.com/lan0980/Harness-Remote-Android/releases/download/v0.4.0/HarnessRemote-0.4.0.apk",
-  "fallbackApk": "https://raw.githubusercontent.com/lan0980/Harness-Remote-Android/main/releases/v0.4.0/HarnessRemote-0.4.0.apk",
-  "sha256": "466008425b1cde5f552797dbfb7f681d28977ca5ef72d5cfed25e8664e9b22c3",
+  "apk": "https://github.com/lan0980/Harness-Remote-Android/releases/download/v0.5.0/HarnessRemote-0.5.0.apk",
+  "fallbackApk": "https://raw.githubusercontent.com/lan0980/Harness-Remote-Android/main/releases/v0.5.0/HarnessRemote-0.5.0.apk",
+  "sha256": "4e7ba5a043b2ebafd2951826d2e533a6020913579d34e813376d5a7b18341ffe",
   "certificateSha256": "b85343431515fee9f518ac685a1cc5602e5292500b176771f89d9d9d115911d9",
   "serverHelperVersion": "0.2.0",
-  "releaseChannel": "preview"
+  "releaseChannel": "preview",
+  "autoSyncVersion": "0.5.0"
 }

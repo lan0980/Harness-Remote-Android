@@ -28,3 +28,16 @@ class PairRevokedTest {
   try{PairSsh t=PairSsh.connect(p.config,p.type,Files.readAllBytes(Paths.get(a[1])));t.close();throw new AssertionError("revoked key accepted");}catch(com.jcraft.jsch.JSchException | java.io.IOException expected){System.out.println("PASS revoked device login rejected");}finally{p.erase();}
  }
 }
+
+class PairRecoveryTest {
+ public static void main(String[]a)throws Exception{
+  PairCode p=PairCode.parse(new String(Files.readAllBytes(Paths.get(a[0])),StandardCharsets.UTF_8),System.currentTimeMillis()/1000);
+  byte[] key=Files.readAllBytes(Paths.get(a[1]));
+  try(PairSsh t=PairSsh.connect(p.config,p.type,key)){
+   if(!"synthetic-token-rotated".equals(t.token))throw new AssertionError("new token not fetched with original device key");
+   if(RecoveryProbe.check(t.localPort(),"sid=old")!=401)throw new AssertionError("old cookie accepted");
+   if(RecoveryProbe.check(t.localPort(),"sid=new")!=200)throw new AssertionError("new cookie failed");
+   System.out.println("PASS same paired device fetches rotated token; stale cookie 401, new cookie 200 through actual restricted SSH proxy");
+  }finally{p.erase();java.util.Arrays.fill(key,(byte)0);}
+ }
+}

@@ -6,18 +6,20 @@
 
 ## 下载
 
-**v0.4.0 · Android 10+（测试版）**
+**v0.5.0 · Android 10+（测试版）**
 
-- [下载最新版 APK](https://github.com/lan0980/Harness-Remote-Android/releases/download/v0.4.0/HarnessRemote-0.4.0.apk)
-- [备用直接下载](https://raw.githubusercontent.com/lan0980/Harness-Remote-Android/main/releases/v0.4.0/HarnessRemote-0.4.0.apk)
-- [服务器配对工具 0.2.0](https://raw.githubusercontent.com/lan0980/Harness-Remote-Android/main/releases/v0.4.0/HarnessRemote-Pair-Server-0.2.0.zip)
-- [SHA-256 校验](releases/v0.4.0/SHA256SUMS.txt) · [Releases](https://github.com/lan0980/Harness-Remote-Android/releases)
+- [下载最新版 APK](https://github.com/lan0980/Harness-Remote-Android/releases/download/v0.5.0/HarnessRemote-0.5.0.apk)
+- [备用直接下载](https://raw.githubusercontent.com/lan0980/Harness-Remote-Android/main/releases/v0.5.0/HarnessRemote-0.5.0.apk)
+- [服务器配对工具 0.2.0](https://raw.githubusercontent.com/lan0980/Harness-Remote-Android/main/releases/v0.5.0/HarnessRemote-Pair-Server-0.2.0.zip)
+- [SHA-256 校验](releases/v0.5.0/SHA256SUMS.txt) · [Releases](https://github.com/lan0980/Harness-Remote-Android/releases)
 
 ## 功能
 - 中文应用名称和简洁方向舵图标，手机与平板共用 APK；登录后默认全屏，返回键打开连接菜单。
 - 一次性配对码（5 分钟有效），支持粘贴及直接从 TXT 导入；每台设备独立密钥，可撤销。
 - 通过已有 SSH 连接与限定服务器操作访问 Harness；不新增公网监听端口。
 - 前台间隔六小时检查 GitHub 版本记录；新版弹窗跳转官方项目 Release 页面，由用户确认下载安装。返回菜单或连接页可手动检查更新。
+- 0.5 新增前台网站认证检测与自动退避重连；配套可选服务器自动同步任务，不削弱原认证，不重新配对。
+- [服务端自动同步说明](server/autosync/README-ZH.md)
 - 0.3 起固定包名与发行签名；0.4 以原包名、同证书及递增 versionCode 发布，原地升级应保留配对数据（不卸载、不清除数据）。0.2 首次切换仍需重新配对。
 
 ## 部署与构建

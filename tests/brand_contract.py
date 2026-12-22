@@ -4,7 +4,7 @@ r=Path(__file__).resolve().parents[1]
 ns='{http://schemas.android.com/apk/res/android}'
 m=ET.parse(r/'src/main/AndroidManifest.xml').getroot()
 assert m.get('package')=='com.harnessremote.fullscreen'
-assert m.get(ns+'versionCode')=='4' and m.get(ns+'versionName')=='0.4.0'
+assert m.get(ns+'versionCode')=='5' and m.get(ns+'versionName')=='0.5.0'
 a=m.find('application')
 assert a.get(ns+'label')=='@string/app_name' and a.get(ns+'icon')=='@mipmap/ic_launcher'
 assert ET.parse(r/'src/main/res/values/strings.xml').find(".//string[@name='app_name']").text=='远舵'

@@ -1,0 +1,58 @@
+PASS manifest, web origin and key storage source contracts (not runtime tests)
+PASS fullscreen, back menu, bounded SAF import and inset source contracts (not real Android UI test)
+PASS branding, stable package, identity storage & no added install permission source contracts
+PASS 16 recovery probe checks
+PASS 15 update metadata, URL, throttle and prompt checks
+PASS 7 pairing TXT import checks
+PASS 13 checks
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 1.012s
+
+OK
+PASS 10 pair code validation checks
+PASS actual SSH key enrollment
+PASS SSH enrollment replay rejected
+PASS restricted SSH exec > actual fixed loopback HTTP proxy and token
+PASS arbitrary command denied
+PASS generic forwarding denied
+PASS revoked device login rejected
+ 'classes.dex'...
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): false
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=Harness Remote Fullscreen Test
+Signer #1 certificate SHA-256 digest: b85343431515fee9f518ac685a1cc5602e5292500b176771f89d9d9d115911d9
+Signer #1 certificate SHA-1 digest: 4eed2e7c9b6ac4dc4ba51fc3a0192152ab1324b9
+Signer #1 certificate MD5 digest: f113136be8a32f0f528c78274b81bd01
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 3072
+Signer #1 public key SHA-256 digest: db25c0af5d99f690d4013b00b32f8dd62f0c4d1fcb5e38b10fb03de7b3013dee
+Signer #1 public key SHA-1 digest: 5858b73d14e7e3ac3c924a3068b5c346404c727b
+Signer #1 public key MD5 digest: 108486899e449d9c47eb190076a66c93
+package: name='com.harnessremote.fullscreen' versionCode='5' versionName='0.5.0' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+sdkVersion:'29'
+targetSdkVersion:'35'
+uses-permission: name='android.permission.INTERNET'
+application-label:'远舵'
+application-icon-160:'res/mipmap-anydpi-v26/ic_launcher.xml'
+application-icon-65534:'res/mipmap-anydpi-v26/ic_launcher.xml'
+application: label='远舵' icon='res/mipmap-anydpi-v26/ic_launcher.xml'
+launchable-activity: name='com.harnessremote.client.MainActivity'  label='' icon=''
+feature-group: label=''
+  uses-feature: name='android.hardware.faketouch'
+  uses-implied-feature: name='android.hardware.faketouch' reason='default feature for all apps'
+main
+supports-screens: 'small' 'normal' 'large' 'xlarge'
+supports-any-density: 'true'
+locales: '--_--'
+densities: '160' '65534'
+4e7ba5a043b2ebafd2951826d2e533a6020913579d34e813376d5a7b18341ffe  dist/HarnessRemote-0.5.0.apk
+Additional synthetic SSH restart check: PASS same paired device fetches rotated token; stale cookie 401, new cookie 200 through actual restricted SSH proxy
+PASS revoked device login rejected
+Server auto sync: 15 synthetic tests pass; bash -n and static systemd unit verification pass; no production server install tested.

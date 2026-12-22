@@ -1,0 +1,4 @@
+4e7ba5a043b2ebafd2951826d2e533a6020913579d34e813376d5a7b18341ffe  HarnessRemote-0.5.0.apk
+555073a16b00163aa8c46cd202faa6b387a1cbfa2e377a094f30d893bd2a7471  HarnessRemote-Android-Source-0.5.0.zip
+1d8eaee910a95efdf2c5993e918cb52bfb74e2c5e6d8e5dfbb397f91cc97b5ad  HarnessRemote-AutoSync-0.5.0.zip
+b644ee3e5b42daa9db3d8984928f6ac5eccb15247846e3d4d90bde22521e3fa5  HarnessRemote-Pair-Server-0.2.0.zip

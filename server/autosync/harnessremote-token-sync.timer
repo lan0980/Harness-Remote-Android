@@ -1,0 +1,11 @@
+[Unit]
+Description=Harness Remote - automatic token recovery after restarts
+
+[Timer]
+OnBootSec=15s
+OnUnitInactiveSec=15s
+AccuracySec=2s
+Unit=harnessremote-token-sync.service
+
+[Install]
+WantedBy=timers.target

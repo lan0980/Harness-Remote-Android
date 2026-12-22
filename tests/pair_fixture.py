@@ -4,8 +4,10 @@ import paramiko
 root=pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0,str(root/"server"));import harness_pair as h
 hostkey=paramiko.RSAKey.generate(2048)
+rotated=False
 class Handler(http.server.BaseHTTPRequestHandler):
  def do_GET(self):
+  if rotated and self.headers.get("Cookie")!="sid=new":self.send_response(401);self.send_header("Content-Length","0");self.end_headers();return
   b=b"paired-fixed-proxy";self.send_response(200);self.send_header("Content-Length",str(len(b)));self.end_headers();self.wfile.write(b)
  def log_message(self,*a):pass
 http=http.server.ThreadingHTTPServer(("127.0.0.1",0),Handler);threading.Thread(target=http.serve_forever,daemon=True).start()
@@ -69,6 +71,9 @@ with tempfile.TemporaryDirectory() as d:
  args=cp+["com.harnessremote.client.PairIntegration",str(home/"code"),str(key)]
  if os.environ.get("DSH_TOKEN_FILE"):args.append(os.environ["DSH_TOKEN_FILE"])
  subprocess.run(args,check=True,timeout=55)
+ if not os.environ.get("DSH_TOKEN_FILE"):
+  h.save_token(m,"synthetic-token-rotated");rotated=True
+  subprocess.run(cp+["com.harnessremote.client.PairRecoveryTest",str(home/"code"),str(key)],check=True,timeout=30)
  m.revoke(id)
  subprocess.run(cp+["com.harnessremote.client.PairRevokedTest",str(home/"code"),str(key)],check=True,timeout=30)
  ls.close()

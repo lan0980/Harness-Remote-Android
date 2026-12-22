@@ -1,0 +1,26 @@
+[Unit]
+Description=Harness Remote - sync current local DSH launch token
+After=dsh-web.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/local/libexec/harnessremote-token-sync.py
+RuntimeDirectory=harnessremote-token-sync
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=yes
+UMask=0077
+TimeoutStartSec=40s
+Nice=10
+TasksMax=16
+MemoryMax=128M
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_SETUID CAP_SETGID CAP_DAC_READ_SEARCH
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/harnessremote/.harness-remote
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
