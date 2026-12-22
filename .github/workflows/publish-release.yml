@@ -37,13 +37,26 @@ jobs:
           [[ "$apk" =~ ^[A-Za-z0-9._-]+\.apk$ ]]
           (cd "$dir" && sha256sum -c SHA256SUMS.txt)
           [[ "$(sha256sum "$dir/$apk" | cut -d' ' -f1)" == "$expected" ]]
+          # Use the exact build-tools release used to sign and verify this APK.
           sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
-          [[ -n "$sdk" ]]
-          signer=$(find "$sdk/build-tools" -name apksigner -type f | sort -V | tail -n1)
-          [[ -n "$signer" ]]
-          "$signer" verify --verbose "$dir/$apk"
-          actual=$("$signer" verify --print-certs "$dir/$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
-          [[ "$actual" == "$cert" ]]
+          signer="$sdk/build-tools/35.0.0/apksigner"
+          if [[ ! -x "$signer" ]]; then
+            tools="$RUNNER_TEMP/harness-verified-build-tools"
+            mkdir -p "$tools"
+            curl -fsSL --retry 3 https://dl.google.com/android/repository/build-tools_r35_linux.zip -o "$tools/build-tools.zip"
+            echo "bd3a4966912eb8b30ed0d00b0cda6b6543b949d5ffe00bea54c04c81e1561d88  $tools/build-tools.zip" | sha256sum -c -
+            unzip -q "$tools/build-tools.zip" -d "$tools"
+            signer="$tools/android-15/apksigner"
+          fi
+          [[ -x "$signer" ]]
+          report=$("$signer" verify --verbose --print-certs "$dir/$apk")
+          printf '%s\n' "$report"
+          grep -Fx 'Number of signers: 1' <<< "$report"
+          actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' <<< "$report")
+          if [[ "$actual" != "$cert" ]]; then
+            echo "Certificate fingerprint mismatch; refusing to publish."
+            exit 1
+          fi
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release $tag already exists; not overwriting."
             exit 0
